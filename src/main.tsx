@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, ChevronRight, CircleAlert, FileImage, Link2, LockKeyhole, MessageSquareText, ScanLine, ShieldCheck, UploadCloud, X } from 'lucide-react'
+import { ArrowRight, ChevronRight, CircleAlert, FileImage, Link2, MessageSquareText, ScanLine, ShieldCheck, UploadCloud, X } from 'lucide-react'
 import { analyzeMessage, analyzeUrl, type Report } from './analyze'
 import './style.css'
 
@@ -12,9 +12,9 @@ const modes = [
 type Mode = typeof modes[number]['id']
 
 const details = {
-  message: { title: 'Paste the message', description: 'Include the full text, including any links or payment instructions.', label: 'Suspicious message', example: 'Dear customer, your electricity connection will be disconnected tonight. Pay your pending bill immediately using the link provided.' },
-  screenshot: { title: 'Add a screenshot', description: 'Use a clear image. You can edit the extracted text after the scan.', label: 'Screenshot', example: '' },
-  url: { title: 'Paste the website address', description: 'Copy the link address from the message and paste it here.', label: 'Website address', example: 'http://billing.example.com.verify-account.example/pay' },
+  message: { title: 'Paste the message', description: 'Include any links or payment instructions.', label: 'Suspicious message', example: 'Dear customer, your electricity connection will be disconnected tonight. Pay your pending bill immediately using the link provided.' },
+  screenshot: { title: 'Add a screenshot', description: 'You can correct the extracted text after scanning.', label: 'Screenshot', example: '' },
+  url: { title: 'Paste the website address', description: 'Copy the address directly from the message.', label: 'Website address', example: 'http://billing.example.com.verify-account.example/pay' },
 }
 
 function App() {
@@ -95,14 +95,14 @@ function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href="./"><span className="brand-mark"><ShieldCheck size={22} /></span> Scam<span>Shield</span></a>
-          <a className="privacy-nav" href="#privacy"><LockKeyhole size={14} /> Privacy </a>
+
         </div>
       </header>
       <main className="shell">
         <section className="hero">
 
-          <h1>Check a suspicious message, screenshot or link</h1>
-          <p>If a request feels off, check it here before you click, reply or pay.</p>
+          <h1>Something feel off?</h1>
+          <p>Check a message, screenshot or link before you act on it.</p>
         </section>
         <div className="workspace">
           <section className="panel scanner">
@@ -127,16 +127,16 @@ function App() {
                 </>
               )}
               <div className="form-meta">
-                {mode !== 'screenshot' ? <button type="button" className="text-button" onClick={() => { (mode === 'url' ? setUrl : setMessage)(current.example); resetResult() }}>Use a sample <ChevronRight size={14} /></button> : <span />}
+                {mode !== 'screenshot' ? <button type="button" className="text-button" onClick={() => { (mode === 'url' ? setUrl : setMessage)(current.example); resetResult() }}>Try a sample <ChevronRight size={14} /></button> : <span />}
                 {mode !== 'url' && (mode === 'message' || extracted !== undefined) && <span>{input.length.toLocaleString()} / 5,000</span>}
               </div>
               {error && <p className="error" role="alert">{error}</p>}
-              <button className="primary" disabled={!ready || busy}><ScanLine size={19} />{busy ? `Reading screenshot… ${progress}%` : 'Check for warning signs'}<ArrowRight size={16} className="button-arrow" /></button>
+              <button className="primary" disabled={!ready || busy}><ScanLine size={19} />{busy ? `Reading screenshot… ${progress}%` : 'Run scan'}<ArrowRight size={16} className="button-arrow" /></button>
             </form>
-            <div className="private-note"><LockKeyhole size={14} /> Scanned on this device</div>
+
           </section>
           <section className="panel results" aria-live="polite" aria-label="Scan results">
-            <div className="results-header">Scan results</div>
+            <div className="results-header"><ShieldCheck size={19} aria-hidden="true" /> Scan results</div>
             {result ? <div className="result-content">
               <div className={`risk ${result.level.toLowerCase().replace(' ', '-')}`}><CircleAlert size={19} />{result.level}</div>
               {result.domain && <p className="domain"><strong>Domain</strong> {result.domain}</p>}
@@ -144,16 +144,11 @@ function App() {
               {result.findings.length ? <><h3>Warning signs</h3><ul className="findings">{result.findings.map(finding => <li key={finding.title}><CircleAlert size={15} /><div><strong>{finding.title}</strong><p>{finding.evidence}</p></div></li>)}</ul></> : !result.spamSignal && <p className="description">No clear warning signs were found. Verify independently before acting on the request.</p>}
               <h3>Recommended action</h3><p className="action">{result.action}</p>
               {mode === 'url' && <p className="scope">This scan checks the address only.</p>}
-            </div> : <div className="empty"><h3>{busy ? 'Reading your screenshot' : 'No scan yet'}</h3><p>Any warning signs and suggested next steps will appear here.</p></div>}
+            </div> : <div className="empty"><ScanLine size={34} strokeWidth={1.2} aria-hidden="true" /><h3>{busy ? 'Reading your screenshot' : 'No scan yet'}</h3></div>}
           </section>
         </div>
-        <section className="privacy" id="privacy">
-          <div className="privacy-icon"><LockKeyhole size={19} /></div>
-          <div><h2>What stays on your device</h2><p>ScamShield processes your text and screenshots in your browser. It checks the format of URLs without visiting them.</p></div>
-
-        </section>
       </main>
-      <footer><span>ScamShield</span><span>Verify requests for money or sensitive information independently.</span></footer>
+
     </>
   )
 }
