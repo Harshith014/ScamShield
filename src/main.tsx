@@ -1,7 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, ChevronRight, CircleAlert, FileImage, Link2, MessageSquareText, ScanLine, ShieldCheck, UploadCloud, X } from 'lucide-react'
+import {
+  LuArrowRight as ArrowRight, LuChevronRight as ChevronRight, LuCircleAlert as CircleAlert,
+  LuFileImage as FileImage, LuLink2 as Link2, LuMessageSquareText as MessageSquareText,
+  LuQrCode, LuScanLine as ScanLine, LuShieldCheck as ShieldCheck, LuCloudUpload as UploadCloud, LuX as X,
+} from 'react-icons/lu'
 import { analyzeMessage, analyzeUrl, type Report } from './analyze'
+import { scanQr, type QrResult } from './qr'
 import './style.css'
 
 const modes = [
@@ -13,7 +18,7 @@ type Mode = typeof modes[number]['id']
 
 const details = {
   message: { title: 'Paste the message', description: 'Include any links or payment instructions.', label: 'Suspicious message', example: 'Dear customer, your electricity connection will be disconnected tonight. Pay your pending bill immediately using the link provided.' },
-  screenshot: { title: 'Add a screenshot', description: 'You can correct the extracted text after scanning.', label: 'Screenshot', example: '' },
+  screenshot: { title: 'Add a screenshot', description: 'Check the text and any QR code in the image.', label: 'Screenshot', example: '' },
   url: { title: 'Paste the website address', description: 'Copy the address directly from the message.', label: 'Website address', example: 'http://billing.example.com.verify-account.example/pay' },
 }
 
@@ -23,6 +28,7 @@ function App() {
   const [url, setUrl] = useState('')
   const [file, setFile] = useState<File>()
   const [extracted, setExtracted] = useState<string>()
+  const [qrResult, setQrResult] = useState<QrResult>()
   const [result, setResult] = useState<Report>()
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -45,6 +51,7 @@ function App() {
       return
     }
     setFile(next)
+    setQrResult(undefined)
     setExtracted(undefined)
   }
 
@@ -55,6 +62,13 @@ function App() {
     if (mode === 'screenshot' && extracted === undefined && file) {
       setBusy(true)
       setProgress(0)
+      let qr: QrResult | undefined
+      try {
+        qr = await scanQr(file)
+        setQrResult(qr)
+      } catch {
+        setError('Couldn’t check this image for a QR code.')
+      }
       try {
         const { createWorker } = await import('tesseract.js')
         const asset = (name: string) => new URL(`${import.meta.env.BASE_URL}ocr/${name}`, location.origin).href
@@ -72,12 +86,12 @@ function App() {
           const text = data.text.trim().slice(0, 5000)
           setExtracted(text)
           if (text) setResult(analyzeMessage(text))
-          else setError('Couldn’t read text from this image. Enter what it says below or choose a clearer screenshot.')
+          else if (!qr) setError('Couldnâ€™t read text from this image. Enter what it says below or choose a clearer screenshot.')
         } finally {
           await worker.terminate()
         }
       } catch {
-        setError('Couldn’t read this screenshot. Try a clearer image or paste the message text.')
+        setError('Couldnâ€™t read this screenshot. Try a clearer image or paste the message text.')
       } finally {
         setBusy(false)
       }
@@ -116,8 +130,8 @@ function App() {
               <p className="description">{current.description}</p>
               {mode === 'screenshot' && <>
                 <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={event => { selectFile(event.target.files?.[0]); event.target.value = '' }} />
-                {file ? <div className="file-row"><FileImage size={20} /><span>{file.name}</span><button type="button" className="icon-button" disabled={busy} aria-label="Remove screenshot" onClick={() => { setFile(undefined); setExtracted(undefined); resetResult() }}><X size={18} /></button></div>
-                  : <button type="button" className="drop-zone" onClick={() => fileInput.current?.click()} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); selectFile(event.dataTransfer.files[0]) }}><UploadCloud size={26} /><strong>Choose a screenshot or drop it here</strong><small>PNG, JPG or WebP · Up to 10 MB · English text</small></button>}
+                {file ? <div className="file-row"><FileImage size={20} /><span>{file.name}</span><button type="button" className="icon-button" disabled={busy} aria-label="Remove screenshot" onClick={() => { setFile(undefined); setQrResult(undefined); setExtracted(undefined); resetResult() }}><X size={18} /></button></div>
+                  : <button type="button" className="drop-zone" onClick={() => fileInput.current?.click()} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); selectFile(event.dataTransfer.files[0]) }}><UploadCloud size={26} /><strong>Choose a screenshot or drop it here</strong><small>PNG, JPG or WebP Â· Up to 10 MB Â· English text</small></button>}
               </>}
               {(mode !== 'screenshot' || extracted !== undefined) && (
                 <>
@@ -131,24 +145,45 @@ function App() {
                 {mode !== 'url' && (mode === 'message' || extracted !== undefined) && <span>{input.length.toLocaleString()} / 5,000</span>}
               </div>
               {error && <p className="error" role="alert">{error}</p>}
-              <button className="primary" disabled={!ready || busy}><ScanLine size={19} />{busy ? `Reading screenshot… ${progress}%` : 'Run scan'}<ArrowRight size={16} className="button-arrow" /></button>
+              <button className="primary" disabled={!ready || busy}><ScanLine size={19} />{busy ? `Reading screenshotâ€¦ ${progress}%` : 'Run scan'}<ArrowRight size={16} className="button-arrow" /></button>
             </form>
 
           </section>
           <section className="panel results" aria-live="polite" aria-label="Scan results">
             <div className="results-header"><ShieldCheck size={19} aria-hidden="true" /> Scan results</div>
-            {result ? <div className="result-content">
-              <div className={`risk ${result.level.toLowerCase().replace(' ', '-')}`}><CircleAlert size={19} />{result.level}</div>
-              {result.domain && <p className="domain"><strong>Domain</strong> {result.domain}</p>}
-              {result.spamSignal && <p className="model-signal"><strong>Spam classifier signal</strong> The wording resembles examples of spam SMS. Verify the sender independently.</p>}
-              {result.findings.length ? <><h3>Warning signs</h3><ul className="findings">{result.findings.map(finding => <li key={finding.title}><CircleAlert size={15} /><div><strong>{finding.title}</strong><p>{finding.evidence}</p></div></li>)}</ul></> : !result.spamSignal && <p className="description">No clear warning signs were found. Verify independently before acting on the request.</p>}
-              <h3>Recommended action</h3><p className="action">{result.action}</p>
-              {mode === 'url' && <p className="scope">This scan checks the address only.</p>}
-            </div> : <div className="empty"><ScanLine size={34} strokeWidth={1.2} aria-hidden="true" /><h3>{busy ? 'Reading your screenshot' : 'No scan yet'}</h3></div>}
+            {mode === 'screenshot' && qrResult && (
+              <div className="result-content qr-result">
+                <h3 className="qr-title"><LuQrCode size={18} aria-hidden="true" /> QR code</h3>
+                {qrResult.report ? <>
+                  <p className="qr-destination"><strong>Destination</strong><code>{qrResult.destination}</code></p>
+                  <ScanReport result={qrResult.report} />
+                </> : <p className="scope">This code doesn’t contain a web address.</p>}
+              </div>
+            )}
+            {result && <div className="result-content">
+              {mode === 'screenshot' && qrResult && <h3>Screenshot text</h3>}
+              <ScanReport result={result} />
+            </div>}
+            {!result && !(mode === 'screenshot' && qrResult) && (
+              <div className="empty"><ScanLine size={34} strokeWidth={1.2} aria-hidden="true" /><h3>{busy ? 'Reading your screenshot' : 'No scan yet'}</h3></div>
+            )}
           </section>
         </div>
       </main>
 
+    </>
+  )
+}
+
+function ScanReport({ result }: { result: Report }) {
+  return (
+    <>
+    <div className={`risk ${result.level.toLowerCase().replace(' ', '-')}`}><CircleAlert size={19} />{result.level}</div>
+    {result.domain && <p className="domain"><strong>Domain</strong> {result.domain}</p>}
+    {result.spamSignal && <p className="model-signal"><strong>Spam classifier signal</strong> The wording resembles examples of spam SMS. Verify the sender independently.</p>}
+    {result.findings.length ? <><h3>Warning signs</h3><ul className="findings">{result.findings.map(finding => <li key={finding.title}><CircleAlert size={15} /><div><strong>{finding.title}</strong><p>{finding.evidence}</p></div></li>)}</ul></> : !result.spamSignal && <p className="description">No clear warning signs were found. Verify independently before acting on the request.</p>}
+    <h3>Recommended action</h3><p className="action">{result.action}</p>
+    {result.domain && <p className="scope">This scan checks the address only.</p>}
     </>
   )
 }

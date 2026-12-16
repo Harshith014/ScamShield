@@ -11,7 +11,7 @@ All scans run in the browser. The deployed application serves static files and r
 | Input | Processing | Coverage |
 | --- | --- | --- |
 | Message | TypeScript detection rules and a trained SMS spam classifier | Urgency, service threats, requests for payment or credentials, job fees, link patterns, and spam-like wording |
-| Screenshot | English OCR in a Tesseract.js worker, followed by the same message analyzer | PNG, JPEG, or WebP up to 10 MB. Extracted text can be reviewed, corrected, and scanned again. |
+| Screenshot | English OCR in a Tesseract.js worker and local QR decoding with jsQR | PNG, JPEG, or WebP up to 10 MB. Extracted text is editable. One detected QR code is decoded per image. A web destination is displayed as text and checked with the URL analyzer. |
 | URL | Browser URL parser and Public Suffix List lookup via tldts | Registrable domains, shorteners, misleading address components, direct IP addresses, internationalized names, and HTTP |
 
 The result is **High risk**, **Suspicious**, or **Inconclusive**. High-risk findings require enough rule-based evidence. The model can independently raise an inconclusive text scan to suspicious. URL inspection is limited to address structure. Its scope excludes redirects, DNS, page contents, and live reputation. An inconclusive result leaves the request unverified.
@@ -20,7 +20,7 @@ The result is **High risk**, **Suspicious**, or **Inconclusive**. High-risk find
 
 | Layer | Tools |
 | --- | --- |
-| Web UI | React, TypeScript, HTML, plain CSS, Lucide icons |
+| Web UI | React, TypeScript, HTML, plain CSS, React Icons (Lucide set) |
 | Build and hosting | Vite, npm, Node.js 24, Vercel static hosting |
 | Detection engine | Pure TypeScript functions, weighted evidence rules, browser URL parsing, tldts |
 | OCR | Tesseract.js Web Worker with WebAssembly and bundled English trained data |
@@ -67,7 +67,7 @@ npm run build
 npm run preview
 ```
 
-The unit suite covers risk scoring, an ordinary appointment message, misleading domains, credential redaction, and model-only spam detection. Browser checks against the local Vite preview and live Vercel deployment in Microsoft Edge exercise text and URL scans, OCR from a generated screenshot, mobile layout, and the absence of third-party requests during scans. Production assets are built with type checking enabled.
+The unit suite covers risk scoring, an ordinary appointment message, misleading domains, credential redaction, and model-only spam detection. Browser checks against the local Vite preview and live Vercel deployment in Microsoft Edge exercise text and URL scans, OCR and QR decoding from generated screenshots, mobile layout, and the absence of third-party requests during scans. Production assets are built with type checking enabled.
 
 ## Deployment
 

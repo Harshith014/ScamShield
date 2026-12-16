@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { analyzeMessage, analyzeUrl } from './analyze.ts'
+import { analyzeQr } from './qr.ts'
 
 test('an urgent disconnection and payment request is high risk', () => {
   const result = analyzeMessage('Your electricity will be disconnected tonight. Pay your pending bill immediately.')
@@ -30,4 +31,19 @@ test('the trained model can flag spam even when no explicit rule matches', () =>
   assert.deepEqual(result.findings, [])
   assert.equal(result.spamSignal, true)
   assert.equal(result.level, 'Suspicious')
+})
+
+test('QR links are analyzed and displayed without URL credentials', () => {
+  const result = analyzeQr('https://secret:token@billing.example.com.account-check.example/pay')
+  assert.equal(result.destination, 'https://billing.example.com.account-check.example/pay')
+  assert.equal(result.report?.domain, 'account-check.example')
+  assert.equal(result.report?.level, 'High risk')
+  assert.doesNotMatch(JSON.stringify(result), /secret|token/)
+})
+
+test('QR content outside web links does not become a URL', () => {
+  assert.deepEqual(analyzeQr('WIFI:T:WPA;S:Example;P:private;;'), {})
+  assert.deepEqual(analyzeQr('javascript:alert(1)'), {})
+  assert.deepEqual(analyzeQr('someone@example.com'), {})
+  assert.equal(analyzeQr('example.com/pay').destination, 'https://example.com/pay')
 })
