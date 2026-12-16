@@ -4,6 +4,8 @@ ScamShield helps you assess an unexpected payment request, job offer, email, or 
 
 All scans run in the browser. The deployed application serves static files and requires no API keys, accounts, database, or server-side inference.
 
+[Open the live scanner](https://scamshield-theta-five.vercel.app/)
+
 ## What the scanner checks
 
 | Input | Processing | Coverage |
@@ -65,7 +67,7 @@ npm run build
 npm run preview
 ```
 
-The unit suite covers risk scoring, an ordinary appointment message, misleading domains, credential redaction, and model-only spam detection. Browser checks in Microsoft Edge exercise text and URL scans, OCR from a generated screenshot, mobile layout, and the absence of third-party requests during scans. Production assets are built with type checking enabled.
+The unit suite covers risk scoring, an ordinary appointment message, misleading domains, credential redaction, and model-only spam detection. Browser checks against the local Vite preview and live Vercel deployment in Microsoft Edge exercise text and URL scans, OCR from a generated screenshot, mobile layout, and the absence of third-party requests during scans. Production assets are built with type checking enabled.
 
 ## Deployment
 
